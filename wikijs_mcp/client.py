@@ -394,16 +394,31 @@ class WikiJSClient:
         """
 
         resolved_locale = await self._resolve_locale(locale)
-        variables = {
-            "path": parent_path if parent_path else None,
-            "parent": parent_id,
-            "mode": mode,  # ALL, FOLDERS, or PAGES
-            "locale": resolved_locale,
-            "includeAncestors": False,
-        }
 
-        result = await self._execute_query(graphql_query, variables)
-        return result.get("pages", {}).get("tree", [])
+        async def fetch(path: str | None, parent: int | None) -> list[dict[str, Any]]:
+            variables = {
+                "path": path,
+                "parent": parent,
+                "mode": mode,  # ALL, FOLDERS, or PAGES
+                "locale": resolved_locale,
+                "includeAncestors": False,
+            }
+            result = await self._execute_query(graphql_query, variables)
+            return result.get("pages", {}).get("tree", []) or []
+
+        if not parent_path or parent_id is not None:
+            return await fetch(parent_path or None, parent_id)
+
+        # Wiki.js resolves `path` to the *parent* of the matching tree item, so a
+        # path-only query returns the item's siblings (for a top-level folder:
+        # the root), not its children. Look the item up among those siblings,
+        # then list the children of its own id.
+        wanted = parent_path.strip("/")
+        siblings = await fetch(wanted, None)
+        item = next((n for n in siblings if n.get("path") == wanted), None)
+        if item is None:
+            return []
+        return await fetch(None, item["id"])
 
     async def create_page(
         self,
