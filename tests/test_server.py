@@ -566,9 +566,9 @@ class TestWikiJSMCPServer:
         assert "📁 Folder/" in get_tool_response_text(result)
         assert "📄 Page" in get_tool_response_text(result)
 
-        # Verify default parameters were used
+        # Without an explicit locale, the client resolves the default one
         mock_client_instance.get_page_tree.assert_called_once_with(
-            "", "ALL", "en", None
+            "", "ALL", None, None
         )
 
     @patch("wikijs_mcp.server.WikiJSConfig.load_config")

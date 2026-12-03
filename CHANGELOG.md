@@ -2,6 +2,19 @@
 
 All notable changes to this project are documented in this file.
 
+## [Unreleased]
+
+### Fixed
+
+- `wiki_get_tree` no longer defaults to `locale="en"`: like the other page
+  tools, it now uses the resolved default locale (`WIKIJS_DEFAULT_LOCALE`, then
+  the site's primary locale, then `en`).
+- `wiki_get_tree(parent_path=...)` now lists the **children** of that folder.
+  Wiki.js resolves a `path` to the parent of the matching tree item, so the
+  previous path-only query returned the item's siblings (the root, for a
+  top-level folder). The client now looks the item up and queries its id.
+  An unknown path returns an empty list.
+
 ## [1.2.0] - 2026-10-08
 
 Fork release. This release fixes the locale handling (English is now only a

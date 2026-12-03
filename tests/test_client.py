@@ -386,16 +386,52 @@ class TestWikiJSClient:
         assert result[0]["depth"] == 0
         assert result[0]["isPrivate"] is False
 
-        # Verify correct parameters with new schema
-        call_args = client._execute_query.call_args
-        expected_vars = {
+        # A path is resolved to its tree item first (the query returns the
+        # item's siblings), then the children of that item's id are listed.
+        # (the first call, if any, reads the site's locale)
+        calls = client._execute_query.call_args_list[-2:]
+        assert calls[0][0][1] == {
             "path": "docs",
             "parent": None,
             "mode": "ALL",
             "locale": "en",
             "includeAncestors": False,
         }
-        assert call_args[0][1] == expected_vars
+        assert calls[1][0][1] == {
+            "path": None,
+            "parent": 1,
+            "mode": "ALL",
+            "locale": "en",
+            "includeAncestors": False,
+        }
+
+    async def test_get_page_tree_path_lists_folder_children(self, mock_wiki_config):
+        """A folder path returns the folder's children, not its siblings."""
+        client = WikiJSClient(mock_wiki_config)
+
+        def node(id_, path, parent):
+            return {"id": id_, "path": path, "depth": path.count("/"), "title": path,
+                    "isPrivate": False, "isFolder": True, "privateNS": None,
+                    "parent": parent, "pageId": None, "locale": "fr"}
+
+        root = [node(1, "team", 0), node(2, "docs", 0)]
+        children = [node(3, "docs/setup", 2), node(4, "docs/faq", 2)]
+        client._execute_query = AsyncMock(
+            side_effect=[{"pages": {"tree": root}}, {"pages": {"tree": children}}]
+        )
+
+        result = await client.get_page_tree("/docs/", "ALL", locale="fr")
+
+        assert [n["path"] for n in result] == ["docs/setup", "docs/faq"]
+        assert client._execute_query.call_args_list[1][0][1]["parent"] == 2
+
+    async def test_get_page_tree_unknown_path_returns_empty(self, mock_wiki_config):
+        """An unknown path returns nothing instead of an unrelated level."""
+        client = WikiJSClient(mock_wiki_config)
+        client._execute_query = AsyncMock(return_value={"pages": {"tree": []}})
+
+        assert await client.get_page_tree("nope", "ALL", locale="fr") == []
+        assert client._execute_query.call_count == 1
 
     async def test_get_page_tree_with_all_parameters(self, mock_wiki_config):
         """Test get page tree with all parameters specified."""
