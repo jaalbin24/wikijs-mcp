@@ -410,9 +410,18 @@ class TestWikiJSClient:
         client = WikiJSClient(mock_wiki_config)
 
         def node(id_, path, parent):
-            return {"id": id_, "path": path, "depth": path.count("/"), "title": path,
-                    "isPrivate": False, "isFolder": True, "privateNS": None,
-                    "parent": parent, "pageId": None, "locale": "fr"}
+            return {
+                "id": id_,
+                "path": path,
+                "depth": path.count("/"),
+                "title": path,
+                "isPrivate": False,
+                "isFolder": True,
+                "privateNS": None,
+                "parent": parent,
+                "pageId": None,
+                "locale": "fr",
+            }
 
         root = [node(1, "team", 0), node(2, "docs", 0)]
         children = [node(3, "docs/setup", 2), node(4, "docs/faq", 2)]

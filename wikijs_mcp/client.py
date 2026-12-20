@@ -191,7 +191,11 @@ class WikiJSClient:
             return await self._execute_query(query, variables)
         except Exception as exc:  # noqa: BLE001
             message = str(exc).lower()
-            if "does not exist" in message or "not found" in message or "6003" in message:
+            if (
+                "does not exist" in message
+                or "not found" in message
+                or "6003" in message
+            ):
                 return None
             raise
 
