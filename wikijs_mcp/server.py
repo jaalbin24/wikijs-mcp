@@ -353,7 +353,7 @@ class WikiJSMCPServer:
         async def wiki_get_tree(
             parent_path: str = "",
             mode: str = "ALL",
-            locale: str = "en",
+            locale: str | None = None,
             parent_id: int | None = None,
         ) -> str:
             """Get wiki page tree structure.
@@ -361,8 +361,11 @@ class WikiJSMCPServer:
             Args:
                 parent_path: Parent path to get tree from (default: root)
                 mode: Tree mode - ALL, FOLDERS, or PAGES (default: ALL)
-                locale: Page locale (default: 'en')
-                parent_id: Parent page ID (optional)
+                locale: Page locale. Uses the wiki's resolved default locale when
+                    omitted (WIKIJS_DEFAULT_LOCALE, then the site's primary locale,
+                    then 'en').
+                parent_id: Parent tree item ID (optional, takes precedence over
+                    parent_path)
             """
             async with self._wiki_client() as client:
                 tree = await client.get_page_tree(parent_path, mode, locale, parent_id)
